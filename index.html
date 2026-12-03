@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SQL CTEs: Interactive Session</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4fbf4;--card:#fff;--ink:#1d2b22;--mute:#5d6f64;--line:#dcebdc;--g:#16a34a;--p:#ec4899;--o:#f97316;--v:#7c3aed;--b:#0ea5e9;--y:#eab308;--code:#14291c;--codeink:#e8f5e9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a13;--card:#17251c;--ink:#e9f5ec;--mute:#9bb3a3;--line:#2a4032;--code:#0a120d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a13;--card:#17251c;--ink:#e9f5ec;--mute:#9bb3a3;--line:#2a4032;--code:#0a120d;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;font-weight:500;line-height:1.55}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;margin:0;line-height:1.15}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+header{border-radius:28px;padding:30px 26px;color:#fff;background:linear-gradient(120deg,var(--v),var(--p) 55%,var(--o));position:relative;overflow:hidden}
+header h1{font-size:clamp(28px,6vw,46px);font-weight:700}
+header p{max-width:560px;margin:10px 0 0;font-size:18px;font-weight:700;opacity:.95}
+.bub{position:absolute;border-radius:50%;background:#fff3;animation:fl 7s ease-in-out infinite}
+.bub:nth-child(1){width:90px;height:90px;right:30px;top:-20px}
+.bub:nth-child(2){width:50px;height:50px;right:130px;bottom:14px;animation-delay:-2s;background:#fde04755}
+.bub:nth-child(3){width:30px;height:30px;right:220px;top:30px;animation-delay:-4s;background:#bbf7d055}
+@keyframes fl{50%{transform:translateY(14px)}}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+nav button{font:700 16px Fredoka,Nunito,sans-serif;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:10px 18px;border-radius:999px;cursor:pointer;transition:.15s}
+nav button:hover{transform:translateY(-2px)}
+nav button[aria-selected=true]{color:#fff;border-color:transparent}
+nav button:nth-child(1)[aria-selected=true]{background:var(--v)}
+nav button:nth-child(2)[aria-selected=true]{background:var(--o)}
+nav button:nth-child(3)[aria-selected=true]{background:var(--g)}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+section{display:none}
+section.on{display:block}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:20px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.type{border-radius:22px;padding:18px;color:#fff;cursor:pointer;border:0;text-align:left;font:inherit;transition:transform .2s}
+.type:hover{transform:translateY(-4px) rotate(-.6deg)}
+.type h3{font-size:22px}
+.type .s{font-weight:700;opacity:.92;margin:6px 0}
+.type .more{max-height:0;overflow:hidden;transition:max-height .35s}
+.type.open .more{max-height:420px}
+.type pre{margin:8px 0 0}
+pre,code{font-family:ui-monospace,Menlo,Consolas,monospace}
+pre{background:var(--code);color:var(--codeink);padding:14px;border-radius:14px;overflow-x:auto;font-size:14px;line-height:1.7;margin:0;white-space:pre-wrap}
+.k{color:#f9a8d4;font-weight:700}
+.hi{background:#f9731655;border-radius:6px;outline:2px solid var(--o);animation:pu 1.2s ease-in-out infinite}
+@keyframes pu{50%{background:#f9731599}}
+.c1{background:var(--v)}.c2{background:var(--p)}.c3{background:var(--o)}.c4{background:var(--g)}.c5{background:var(--b)}.c6{background:#ca8a04}
+.picker{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.picker button,.ctl button{font:700 15px Nunito,sans-serif;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:12px;cursor:pointer}
+.picker button[aria-pressed=true]{background:var(--o);border-color:var(--o);color:#fff}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.ctl .go{background:var(--g);border-color:var(--g);color:#fff}
+.ctl button:disabled{opacity:.4;cursor:default}
+.steps{display:flex;gap:6px;margin:10px 0}
+.steps i{flex:1;height:8px;border-radius:9px;background:var(--line);transition:.3s}
+.steps i.on{background:linear-gradient(90deg,var(--v),var(--p),var(--o))}
+.say{background:#fef3c7;color:#4a3b05;border-radius:14px;padding:12px 14px;font-weight:700;margin:10px 0}
+.badge{display:inline-block;background:var(--v);color:#fff;border-radius:999px;padding:3px 14px;font:600 15px Fredoka,sans-serif;margin:6px 0;animation:pop .4s}
+@keyframes pop{from{transform:scale(.6)}}
+.tw{overflow-x:auto}
+table{border-collapse:separate;border-spacing:0 5px;width:100%;min-width:380px}
+td,th{padding:8px 12px;text-align:left}
+th{font:600 15px Fredoka,sans-serif;color:var(--mute)}
+tbody tr{background:var(--bg);animation:in .4s both}
+@keyframes in{from{opacity:0;transform:translateX(-14px)}}
+tbody td:first-child{border-radius:10px 0 0 10px}tbody td:last-child{border-radius:0 10px 10px 0}
+tr.new{background:#e9d5ff;color:#3b0f7a}
+.q h3{font-size:21px;margin-bottom:12px}
+.opt{display:block;width:100%;text-align:left;font:700 16px Nunito,sans-serif;margin:8px 0;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--v)}
+.opt.ok{background:#bbf7d0;color:#064e24;border-color:var(--g)}
+.opt.no{background:#fecdd3;color:#7f1230;border-color:var(--p)}
+.why{margin-top:10px;font-weight:700;color:var(--mute)}
+.bar{height:12px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:14px}
+.bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--p),var(--o),var(--y),var(--g));transition:width .4s}
+.next{font:700 16px Fredoka,sans-serif;background:var(--v);color:#fff;border:0;border-radius:12px;padding:10px 20px;cursor:pointer;margin-top:12px}
+.tip{border-left:6px solid var(--y);background:var(--card);border-radius:12px;padding:12px 16px;margin-top:14px;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="bub"></span><span class="bub"></span><span class="bub"></span>
+  <h1>SQL CTEs: name your query, then reuse it</h1>
+  <p>Learn WITH, chain several CTEs, and watch a recursive CTE walk an org chart.</p>
+</header>
+
+<nav role="tablist" aria-label="Session sections">
+  <button role="tab" aria-selected="true" data-t="learn">Learn CTEs</button>
+  <button role="tab" aria-selected="false" data-t="viz">Watch it run</button>
+  <button role="tab" aria-selected="false" data-t="quiz">Quiz time</button>
+</nav>
+
+<section id="learn" class="on">
+  <div class="card">
+    <h2>The big idea</h2>
+    <p>A Common Table Expression (CTE) is a named temporary result that you define with <code>WITH</code> and use in the query right below it. Think of it as giving a subquery a name so the main query reads top to bottom. Tap a card to open an example.</p>
+  </div>
+  <div class="grid">
+    <button class="type c1"><h3>Basic syntax</h3><div class="s">Name it, then use it.</div>
+      <div class="more"><pre><span class="k">WITH</span> high_paid <span class="k">AS</span> (
+  <span class="k">SELECT</span> * <span class="k">FROM</span> emp
+  <span class="k">WHERE</span> salary &gt; 80000
+)
+<span class="k">SELECT</span> name <span class="k">FROM</span> high_paid;</pre></div></button>
+    <button class="type c2"><h3>Multiple CTEs</h3><div class="s">Separate with commas. Later ones can use earlier ones.</div>
+      <div class="more"><pre><span class="k">WITH</span> a <span class="k">AS</span> (<span class="k">SELECT</span> ...),
+     b <span class="k">AS</span> (<span class="k">SELECT</span> * <span class="k">FROM</span> a ...)
+<span class="k">SELECT</span> * <span class="k">FROM</span> b;</pre></div></button>
+    <button class="type c3"><h3>CTE vs subquery</h3><div class="s">Same result, easier to read.</div>
+      <div class="more"><pre>-- Subquery: read inside-out
+<span class="k">SELECT</span> * <span class="k">FROM</span> (
+  <span class="k">SELECT</span> dept, AVG(salary) a
+  <span class="k">FROM</span> emp <span class="k">GROUP BY</span> dept) t;
+
+-- CTE: read top-down
+<span class="k">WITH</span> t <span class="k">AS</span> (...)
+<span class="k">SELECT</span> * <span class="k">FROM</span> t;</pre></div></button>
+    <button class="type c4"><h3>Reuse in one query</h3><div class="s">Write once, reference many times.</div>
+      <div class="more"><pre><span class="k">WITH</span> s <span class="k">AS</span> (<span class="k">SELECT</span> AVG(salary) m
+           <span class="k">FROM</span> emp)
+<span class="k">SELECT</span> name <span class="k">FROM</span> emp, s
+<span class="k">WHERE</span> salary &gt; s.m
+<span class="k">UNION ALL</span>
+<span class="k">SELECT</span> 'avg', m <span class="k">FROM</span> s;</pre></div></button>
+    <button class="type c5"><h3>Recursive CTE</h3><div class="s">A CTE that refers to itself, for trees and sequences.</div>
+      <div class="more"><pre><span class="k">WITH RECURSIVE</span> n <span class="k">AS</span> (
+  <span class="k">SELECT</span> 1 <span class="k">AS</span> x       -- anchor
+  <span class="k">UNION ALL</span>
+  <span class="k">SELECT</span> x + 1 <span class="k">FROM</span> n  -- repeat
+  <span class="k">WHERE</span> x &lt; 5          -- stop
+)
+<span class="k">SELECT</span> x <span class="k">FROM</span> n;</pre></div></button>
+    <button class="type c6"><h3>Watch out for</h3><div class="s">Common gotchas.</div>
+      <div class="more"><pre>1. A CTE lives for ONE statement only.
+2. It is not saved like a VIEW.
+3. Recursive CTEs need a stop
+   condition, or they loop forever.
+4. Some engines say WITH RECURSIVE,
+   SQL Server just says WITH.</pre></div></button>
+  </div>
+  <div class="tip">Rule of thumb: if you catch yourself nesting a subquery inside a subquery, switch to CTEs and give each step a clear name.</div>
+</section>
+
+<section id="viz">
+  <div class="card">
+    <h2>Watch it run</h2>
+    <p>Pick a query, then use Next step. Each CTE builds a result, and the next part reads it.</p>
+    <div class="picker" id="picker"></div>
+    <pre id="sql"></pre>
+    <div class="steps" id="dots"></div>
+    <div class="say" id="say"></div>
+    <div class="ctl"><button id="back">Back</button><button class="go" id="next">Next step</button><button id="reset">Start over</button></div>
+    <span class="badge" id="ttl"></span>
+    <div class="tw"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+  </div>
+</section>
+
+<section id="quiz">
+  <div class="card q">
+    <div class="bar"><b id="qb"></b></div>
+    <div id="qbox"></div>
+  </div>
+</section>
+</div>
+
+<script>
+var $=function(s){return document.querySelector(s)};
+var tabs=document.querySelectorAll('nav button');
+tabs.forEach(function(b){b.onclick=function(){
+  tabs.forEach(function(x){x.setAttribute('aria-selected',x===b)});
+  document.querySelectorAll('section').forEach(function(s){s.classList.toggle('on',s.id===b.dataset.t)});
+}});
+document.querySelectorAll('.type').forEach(function(c){c.onclick=function(){c.classList.toggle('open')}});
+
+var emp=[[1,'Asha','Eng',90000],[2,'Ben','Eng',70000],[3,'Chitra','Sales',55000],[4,'Dev','Sales',62000],[5,'Esha','HR',48000],[6,'Farah','Eng',105000],[7,'Gopal','HR',52000],[8,'Hari','Sales',75000],[9,'Indu','Eng',82000],[10,'Jose','HR',58000]];
+var fmt=function(n){return Math.round(n).toLocaleString('en-IN')};
+var depts=['Eng','Sales','HR'];
+var da=depts.map(function(d){var r=emp.filter(function(e){return e[2]===d});return [d,r.reduce(function(s,e){return s+e[3]},0)/r.length]});
+var avgOf={};da.forEach(function(x){avgOf[x[0]]=x[1]});
+var daRows=da.map(function(x){return [x[0],fmt(x[1])]});
+var empT={t:'emp table',c:['id','name','dept','salary'],r:emp.map(function(r){return [r[0],r[1],r[2],fmt(r[3])]})};
+var daT={t:'Result of dept_avg',c:['dept','avg_sal'],r:daRows};
+var org=[['Meera',null],['Ravi','Meera'],['Sana','Meera'],['Tom','Ravi'],['Uma','Ravi'],['Vik','Sana']];
+var orgT={t:'emp_org table',c:['name','manager'],r:org.map(function(r){return [r[0],r[1]||'NULL']})};
+
+var Q=[
+ {name:'One CTE',seg:["WITH dept_avg AS (\n  SELECT dept, AVG(salary) AS avg_sal\n  FROM emp GROUP BY dept\n)\n","SELECT e.name, e.salary, d.avg_sal\nFROM emp e JOIN dept_avg d ON e.dept = d.dept\nWHERE e.salary > d.avg_sal;"],
+  steps:[
+   {h:-1,s:'We have the emp table. Goal: find people paid above their own department average.',t:empT},
+   {h:0,s:'The CTE dept_avg runs first and gives us one row per department.',t:daT},
+   {h:1,s:'The main query joins emp with dept_avg and keeps rows where salary beats the average.',t:{t:'Final result',c:['name','salary','avg_sal'],r:emp.filter(function(e){return e[3]>avgOf[e[2]]}).map(function(e){return [e[1],fmt(e[3]),fmt(avgOf[e[2]])]})}}]},
+ {name:'Chained CTEs',seg:["WITH dept_avg AS (\n  SELECT dept, AVG(salary) AS avg_sal\n  FROM emp GROUP BY dept\n),\n","top_depts AS (\n  SELECT dept FROM dept_avg\n  WHERE avg_sal > 65000\n)\n","SELECT * FROM emp\nWHERE dept IN (SELECT dept FROM top_depts);"],
+  steps:[
+   {h:-1,s:'Two CTEs in a row. The second one will read from the first.',t:empT},
+   {h:0,s:'dept_avg is built first: average salary per department.',t:daT},
+   {h:1,s:'top_depts reads dept_avg and keeps only departments averaging above 65,000.',t:{t:'Result of top_depts',c:['dept'],r:da.filter(function(x){return x[1]>65000}).map(function(x){return [x[0]]})}},
+   {h:2,s:'The final query returns every employee in those departments.',t:{t:'Final result',c:['id','name','dept','salary'],r:emp.filter(function(e){return avgOf[e[2]]>65000}).map(function(r){return [r[0],r[1],r[2],fmt(r[3])]})}}]},
+ {name:'Recursive CTE (org chart)',seg:["WITH RECURSIVE chain AS (\n  SELECT name, 0 AS lvl FROM emp_org\n  WHERE manager IS NULL\n",
+   "  UNION ALL\n  SELECT o.name, c.lvl + 1\n  FROM emp_org o JOIN chain c\n    ON o.manager = c.name\n)\n","SELECT * FROM chain;"],
+  steps:[
+   {h:-1,s:'A small org chart. Meera has no manager, so she is the top.',t:orgT},
+   {h:0,s:'Anchor part: start with the person who has no manager. Level 0.',t:{t:'chain after the anchor',c:['name','lvl'],r:[['Meera',0]]}},
+   {h:1,s:'Recursive part, round 1: find people who report to someone already in chain.',t:{t:'chain after round 1',c:['name','lvl'],r:[['Meera',0],['Ravi',1],['Sana',1]],n:1}},
+   {h:1,s:'Round 2: now find reports of Ravi and Sana.',t:{t:'chain after round 2',c:['name','lvl'],r:[['Meera',0],['Ravi',1],['Sana',1],['Tom',2],['Uma',2],['Vik',2]],n:2}},
+   {h:1,s:'Round 3 finds nobody new, so the recursion stops by itself.',t:{t:'chain after round 3 (no new rows)',c:['name','lvl'],r:[['Meera',0],['Ravi',1],['Sana',1],['Tom',2],['Uma',2],['Vik',2]],n:0}},
+   {h:2,s:'The final SELECT reads the full chain: the whole hierarchy with levels.',t:{t:'Final result',c:['name','lvl'],r:[['Meera',0],['Ravi',1],['Sana',1],['Tom',2],['Uma',2],['Vik',2]]}}]}
+];
+var qi=0,st=0;
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function render(){
+  var q=Q[qi],s=q.steps[st];
+  $('#sql').innerHTML=q.seg.map(function(x,i){return i===s.h?'<span class="hi">'+esc(x)+'</span>':esc(x)}).join('');
+  $('#dots').innerHTML=q.steps.map(function(_,i){return '<i class="'+(i<=st?'on':'')+'"></i>'}).join('');
+  $('#say').textContent=s.s;
+  $('#ttl').textContent=s.t.t;
+  $('#th').innerHTML='<tr>'+s.t.c.map(function(c){return '<th>'+c+'</th>'}).join('')+'</tr>';
+  var total=s.t.r.length,fresh=s.t.n||0;
+  $('#tb').innerHTML=s.t.r.map(function(r,i){
+    var isNew=fresh>0?(r[1]===s.t.n)&&s.t.c[1]==='lvl'&&st>1:false;
+    return '<tr class="'+(isNew?'new':'')+'" style="animation-delay:'+(i*60)+'ms">'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>'}).join('');
+  $('#back').disabled=st===0;
+  $('#next').disabled=st>=q.steps.length-1;
+}
+Q.forEach(function(q,i){var b=document.createElement('button');b.textContent=q.name;
+  b.onclick=function(){qi=i;st=0;pk();render()};$('#picker').appendChild(b)});
+function pk(){document.querySelectorAll('#picker button').forEach(function(b,i){b.setAttribute('aria-pressed',i===qi)})}
+$('#next').onclick=function(){if(st<Q[qi].steps.length-1){st++;render()}};
+$('#back').onclick=function(){if(st>0){st--;render()}};
+$('#reset').onclick=function(){st=0;render()};
+pk();render();
+
+var QZ=[
+ {q:'Which keyword starts a CTE?',o:['WITH','USING','DEFINE'],a:0,w:'A CTE always starts with WITH, followed by a name and AS ( ... ).'},
+ {q:'How long does a CTE exist?',o:['Until the session ends','For the single statement that follows it','Forever, like a table'],a:1,w:'A CTE is temporary and only visible to the one statement right after it.'},
+ {q:'How do you define two CTEs in one query?',o:['Write WITH twice','Separate them with a comma after the first closing bracket','Use UNION between them'],a:1,w:'Use one WITH, then comma-separate the CTEs. Later ones can use earlier ones.'},
+ {q:'What are the two parts of a recursive CTE?',o:['SELECT and INSERT','Anchor and recursive member joined by UNION ALL','Header and footer'],a:1,w:'The anchor gives the starting rows, and the recursive member repeats using the previous round.'},
+ {q:'What happens if a recursive CTE has no stop condition?',o:['It returns nothing','It runs forever or hits an engine limit','SQL adds one automatically'],a:1,w:'Always make sure the recursion eventually returns no new rows.'}
+];
+var n=0,score=0;
+function showQ(){
+  $('#qb').style.width=(n/QZ.length*100)+'%';
+  if(n>=QZ.length){
+    var m=score===QZ.length?'Perfect run!':score>=3?'Nice work!':'Good start. Try the Watch it run tab again.';
+    $('#qbox').innerHTML='<h3>You scored '+score+' / '+QZ.length+'</h3><p>'+m+'</p><button class="next" id="again">Play again</button>';
+    $('#again').onclick=function(){n=0;score=0;showQ()};return}
+  var d=QZ[n];
+  $('#qbox').innerHTML='<h3>Question '+(n+1)+' of '+QZ.length+': '+d.q+'</h3>'+d.o.map(function(t,i){return '<button class="opt" data-i="'+i+'">'+t+'</button>'}).join('')+'<div class="why" id="why"></div>';
+  document.querySelectorAll('.opt').forEach(function(b){b.onclick=function(){
+    var i=+b.dataset.i;
+    document.querySelectorAll('.opt').forEach(function(x){x.disabled=true});
+    document.querySelectorAll('.opt')[d.a].classList.add('ok');
+    if(i===d.a)score++;else b.classList.add('no');
+    $('#why').textContent=(i===d.a?'Correct! ':'Not quite. ')+d.w;
+    var nb=document.createElement('button');nb.className='next';nb.textContent=n===QZ.length-1?'See score':'Next question';
+    nb.onclick=function(){n++;showQ()};$('#qbox').appendChild(nb);
+  }});
+}
+showQ();
+</script>
+</body>
+</html>
